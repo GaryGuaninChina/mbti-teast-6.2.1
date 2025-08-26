@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sight - MBTI测试</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#1E3A8A', // 深蓝色 - 苏联风格主色调
+                        secondary: '#374151', // 深灰色
+                        accent: '#F97316', // 橙色作为强调色
+                        light: '#F3F4F6', // 浅色背景
+                        dark: '#111827', // 深色文本
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .text-shadow {
+                text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+            }
+            .transition-transform-opacity {
+                transition-property: transform, opacity;
+            }
+            .line-animation {
+                stroke-dasharray: 1000;
+                stroke-dashoffset: 1000;
+                animation: dash 3s linear forwards;
+            }
+            @keyframes dash {
+                to {
+                    stroke-dashoffset: 0;
+                }
+            }
+            .fade-in {
+                animation: fadeIn 0.8s ease-in forwards;
+            }
+            @keyframes fadeIn {
+                from { opacity: 0; transform: translateY(20px); }
+                to { opacity: 1; transform: translateY(0); }
+            }
+            .pulse-slow {
+                animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+            }
+        }
+    </style>
+</head>
+<body class="bg-light text-dark min-h-screen flex flex-col">
+    <!-- 动态线条背景 -->
+    <div class="fixed inset-0 z-0 overflow-hidden pointer-events-none">
+        <svg class="w-full h-full" viewBox="0 0 1000 1000" xmlns="http://www.w3.org/2000/svg">
+            <path d="M0,300 L1000,300" stroke="#1E3A8A" stroke-width="1" class="line-animation opacity-20" />
+            <path d="M300,0 L300,1000" stroke="#1E3A8A" stroke-width="1" class="line-animation opacity-20" stroke-dashoffset="1500" />
+            <path d="M0,700 L1000,700" stroke="#1E3A8A" stroke-width="1" class="line-animation opacity-20" stroke-dashoffset="2000" />
+            <path d="M700,0 L700,1000" stroke="#1E3A8A" stroke-width="1" class="line-animation opacity-20" stroke-dashoffset="2500" />
+            <rect x="200" y="200" width="600" height="600" stroke="#1E3A8A" stroke-width="1" fill="none" class="line-animation opacity-20" stroke-dashoffset="3000" />
+        </svg>
+    </div>
+
+    <!-- 导航栏 -->
+    <header class="bg-white/80 backdrop-blur-md shadow-sm z-50 relative">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <a href="#" class="flex items-center space-x-2">
+                <div class="w-10 h-10 bg-primary flex items-center justify-center">
+                    <span class="text-white font-bold text-xl">S</span>
+                </div>
+                <span class="text-xl font-bold text-primary">Sight</span>
+            </a>
+            
+            <nav class="hidden md:flex items-center space-x-8">
+                <a href="#" class="text-secondary hover:text-primary transition-colors">首页</a>
+                <a href="#" class="text-secondary hover:text-primary transition-colors">关于MBTI</a>
+                <a href="#" class="text-secondary hover:text-primary transition-colors">测试结果</a>
+                <a href="#" class="text-secondary hover:text-primary transition-colors">加入我们</a>
+                <a href="#pro" class="flex items-center text-accent hover:text-accent/80 font-medium transition-colors">
+                    获取Sight Pro
+                    <span class="ml-2 text-xs bg-accent/10 px-2 py-0.5 rounded-full">可加入Sight Pro</span>
+                </a>
+            </nav>
+            
+            <button class="md:hidden text-secondary text-xl">
+                <i class="fa fa-bars"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- 移动端菜单 (默认隐藏) -->
+    <div id="mobile-menu" class="fixed inset-0 bg-white z-40 transform translate-x-full transition-transform duration-300 md:hidden">
+        <div class="p-4 flex justify-end">
+            <button id="close-menu" class="text-secondary text-xl">
+                <i class="fa fa-times"></i>
+            </button>
+        </div>
+        <nav class="flex flex-col items-center space-y-6 mt-10 text-lg">
+            <a href="#" class="text-secondary hover:text-primary transition-colors">首页</a>
+            <a href="#" class="text-secondary hover:text-primary transition-colors">关于MBTI</a>
+            <a href="#" class="text-secondary hover:text-primary transition-colors">测试结果</a>
+            <a href="#" class="text-secondary hover:text-primary transition-colors">加入我们</a>
+            <a href="#pro" class="flex items-center text-accent hover:text-accent/80 font-medium transition-colors">
+                获取Sight Pro
+                <span class="ml-2 text-xs bg-accent/10 px-2 py-0.5 rounded-full">可加入Sight Pro</span>
+            </a>
+        </nav>
+    </div>
+
+    <!-- 英雄区域 -->
+    <section class="relative z-10 flex-grow container mx-auto px-4 py-16 md:py-24">
+        <div class="max-w-3xl mx-auto text-center mb-16 fade-in" style="animation-delay: 0.2s">
+            <h1 class="text-[clamp(2rem,5vw,3.5rem)] font-bold text-primary mb-6 leading-tight">
+                发现你的<span class="text-accent">真实人格</span>
+            </h1>
+            <p class="text-lg text-secondary mb-8">
+                通过Sight MBTI测试，探索你的人格类型，了解自己的优势与潜能
+            </p>
+        </div>
+
+        <!-- 测试入口 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+            <!-- 普通测试 -->
+            <div class="bg-white rounded-lg shadow-lg p-8 border border-gray-100 transform hover:-translate-y-2 transition-all duration-300 cursor-pointer group fade-in" style="animation-delay: 0.4s" id="normal-test">
+                <div class="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mb-6 group-hover:bg-primary/20 transition-colors">
+                    <i class="fa fa-user text-2xl text-primary"></i>
+                </div>
+                <h3 class="text-xl font-bold mb-3 text-primary">普通MBTI测试</h3>
+                <p class="text-secondary mb-6">20道题，快速了解你的基本人格类型</p>
+                <div class="flex items-center text-sm text-gray-500 mb-6">
+                    <span class="flex items-center mr-4"><i class="fa fa-clock-o mr-1"></i> 约8分钟</span>
+                    <span class="flex items-center"><i class="fa fa-check-circle mr-1"></i> 免费</span>
+                </div>
+                <button class="w-full bg-primary hover:bg-primary/90 text-white py-3 rounded-md transition-colors">
+                    开始测试
+                </button>
+            </div>
+
+            <!-- Sight Pro测试 -->
+            <div class="bg-white rounded-lg shadow-lg p-8 border border-gray-100 transform hover:-translate-y-2 transition-all duration-300 cursor-pointer group fade-in" style="animation-delay: 0.6s" id="pro-test">
+                <div class="w-16 h-16 bg-accent/10 rounded-full flex items-center justify-center mb-6 group-hover:bg-accent/20 transition-colors">
+                    <i class="fa fa-star text-2xl text-accent"></i>
+                </div>
+                <h3 class="text-xl font-bold mb-3 text-accent">Sight Pro测试</h3>
+                <p class="text-secondary mb-6">50道题，更深入精准的人格分析</p>
+                <div class="flex items-center text-sm text-gray-500 mb-6">
+                    <span class="flex items-center mr-4"><i class="fa fa-clock-o mr-1"></i> 约20分钟</span>
+                    <span class="flex items-center"><i class="fa fa-tag mr-1"></i> 8.8元</span>
+                </div>
+                <button class="w-full bg-accent hover:bg-accent/90 text-white py-3 rounded-md transition-colors">
+                    升级专业版
+                </button>
+            </div>
+        </div>
+
+        <!-- MBTI简介 -->
+        <div class="max-w-3xl mx-auto mt-20 text-center fade-in" style="animation-delay: 0.8s">
+            <h2 class="text-2xl font-bold mb-6 text-primary">什么是MBTI？</h2>
+            <p class="text-secondary mb-8">
+                MBTI（迈尔斯-布里格斯类型指标）是一种人格测评工具，通过四个维度来描述人格类型：
+                外向(E)-内向(I)、感觉(S)-直觉(N)、思考(T)-情感(F)、判断(J)-知觉(P)。
+                共有16种可能的人格类型组合。
+            </p>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-10">
+                <div class="bg-white/80 p-4 rounded shadow-sm">
+                    <h4 class="font-bold mb-2">E/I</h4>
+                    <p class="text-sm text-secondary">外向/内向</p>
+                </div>
+                <div class="bg-white/80 p-4 rounded shadow-sm">
+                    <h4 class="font-bold mb-2">S/N</h4>
+                    <p class="text-sm text-secondary">感觉/直觉</p>
+                </div>
+                <div class="bg-white/80 p-4 rounded shadow-sm">
+                    <h4 class="font-bold mb-2">T/F</h4>
+                    <p class="text-sm text-secondary">思考/情感</p>
+                </div>
+                <div class="bg-white/80 p-4 rounded shadow-sm">
+                    <h4 class="font-bold mb-2">J/P</h4>
+                    <p class="text-sm text-secondary">判断/知觉</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Sight Pro 会员区域 -->
+    <section id="pro" class="bg-primary/5 py-20 relative z-10">
+        <div class="container mx-auto px-4">
+            <div class="max-w-3xl mx-auto text-center mb-16 fade-in">
+                <h2 class="text-3xl font-bold mb-4 text-primary">升级至Sight Pro</h2>
+                <p class="text-secondary">获取更全面的MBTI分析报告和专业建议</p>
+            </div>
+
+            <div class="max-w-2xl mx-auto bg-white rounded-xl shadow-lg overflow-hidden fade-in" style="animation-delay: 0.2s">
+                <div class="p-8">
+                    <div class="flex justify-center mb-8">
+                        <div class="w-20 h-20 bg-accent/10 rounded-full flex items-center justify-center">
+                            <i class="fa fa-diamond text-3xl text-accent"></i>
+                        </div>
+                    </div>
+                    
+                    <h3 class="text-2xl font-bold text-center mb-2">Sight Pro 会员</h3>
+                    <p class="text-center text-secondary mb-8">一次性付费，永久使用</p>
+                    
+                    <div class="text-center mb-8">
+                        <span class="text-4xl font-bold text-accent">¥8.8</span>
+                        <span class="text-secondary">/ 永久会员</span>
+                    </div>
+                    
+                    <ul class="space-y-4 mb-10">
+                        <li class="flex items-start">
+                            <i class="fa fa-check text-accent mt-1 mr-3"></i>
+                            <span>50道题专业版MBTI测试</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fa fa-check text-accent mt-1 mr-3"></i>
+                            <span>详细的人格分析报告</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fa fa-check text-accent mt-1 mr-3"></i>
+                            <span>职业发展建议</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fa fa-check text-accent mt-1 mr-3"></i>
+                            <span>人际关系相处指南</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fa fa-check text-accent mt-1 mr-3"></i>
+                            <span>终身免费更新</span>
+                        </li>
+                    </ul>
+                    
+                    <button id="upgrade-btn" class="w-full bg-accent hover:bg-accent/90 text-white py-4 rounded-lg font-medium transition-colors">
+                        立即升级
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 页脚 -->
+    <footer class="bg-primary text-white py-12 relative z-10">
+        <div class="container mx-auto px-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div>
+                    <div class="flex items-center space-x-2 mb-6">
+                        <div class="w-10 h-10 bg-white flex items-center justify-center">
+                            <span class="text-primary font-bold text-xl">S</span>
+                        </div>
+                        <span class="text-xl font-bold">Sight</span>
+                    </div>
+                    <p class="text-white/70 mb-6">
+                        探索人格奥秘，发现真实自我。Sight致力于提供专业的MBTI测试与分析服务。
+                    </p>
+                    <div class="flex space-x-4">
+                        <a href="#" class="text-white/70 hover:text-white transition-colors">
+                            <i class="fa fa-weibo"></i>
+                        </a>
+                        <a href="#" class="text-white/70 hover:text-white transition-colors">
+                            <i class="fa fa-wechat"></i>
+                        </a>
+                        <a href="#" class="text-white/70 hover:text-white transition-colors">
+                            <i class="fa fa-instagram"></i>
+                        </a>
+                    </div>
+                </div>
+                
+                <div>
+                    <h4 class="text-lg font-bold mb-6">快速链接</h4>
+                    <ul class="space-y-3">
+                        <li><a href="#" class="text-white/70 hover:text-white transition-colors">首页</a></li>
+                        <li><a href="#" class="text-white/70 hover:text-white transition-colors">关于MBTI</a></li>
+                        <li><a href="#" class="text-white/70 hover:text-white transition-colors">测试结果解读</a></li>
+                        <li><a href="#" class="text-white/70 hover:text-white transition-colors">常见问题</a></li>
+                        <li><a href="#pro" class="text-white/70 hover:text-white transition-colors">Sight Pro会员</a></li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h4 class="text-lg font-bold mb-6">联系我们</h4>
+                    <ul class="space-y-3">
+                        <li class="flex items-start">
+                            <i class="fa fa-envelope-o mt-1 mr-3 text-white/70"></i>
+                            <span class="text-white/70">Garyinchinailikeenglish@outlook.com</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fa fa-phone mt-1 mr-3 text-white/70"></i>
+                            <span class="text-white/70">+86 151 5159 1818</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="border-t border-white/20 mt-10 pt-6 text-center text-white/50 text-sm">
+                <p>&copy; 2023 Sight. 保留所有权利。</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- 兑换码弹窗 -->
+    <div id="code-modal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+        <div class="bg-white rounded-lg shadow-2xl w-full max-w-md mx-4 transform scale-95 transition-transform duration-300">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-xl font-bold text-primary">兑换Sight Pro</h3>
+                    <button id="close-modal" class="text-gray-400 hover:text-gray-600">
+                        <i class="fa fa-times"></i>
+                    </button>
+                </div>
+                
+                <p class="text-secondary mb-6">
+                    请根据开发者提供的兑换代号享受Sight Pro服务
+                </p>
+                
+                <div class="mb-6">
+                    <label for="code" class="block text-sm font-medium text-gray-700 mb-2">兑换码</label>
+                    <input type="text" id="code" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary focus:border-primary transition-colors" placeholder="输入兑换码">
+                </div>
+                
+                <div class="bg-gray-50 p-4 rounded-md mb-6">
+                    <h4 class="font-medium mb-2">开发者联系方式</h4>
+                    <p class="text-sm text-secondary mb-2">
+                        <i class="fa fa-envelope-o mr-2"></i>
+                        Garyinchinailikeenglish@outlook.com
+                    </p>
+                    <p class="text-sm text-secondary">
+                        <i class="fa fa-phone mr-2"></i>
+                        +86 151 5159 1818
+                    </p>
+                </div>
+                
+                <button id="redeem-btn" class="w-full bg-accent hover:bg-accent/90 text-white py-3 rounded-md transition-colors">
+                    确认兑换
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 跳转提示弹窗 -->
+    <div id="redirect-modal" class="fixed inset-0 bg-black/70 z-50 flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+        <div class="bg-white rounded-lg shadow-2xl w-full max-w-md mx-4 p-8 text-center">
+            <div class="w-16 h-16 bg-accent/10 rounded-full flex items-center justify-center mx-auto mb-6">
+                <i class="fa fa-rocket text-2xl text-accent"></i>
+            </div>
+            
+            <h3 class="text-xl font-bold text-primary mb-4">即将跳转</h3>
+            <p class="text-secondary mb-6">
+                您已成功解锁Sight Pro测试，将在 <span id="countdown" class="font-bold text-accent">5</span> 秒后自动跳转至专业测试页面
+            </p>
+            
+            <a href="https://garyguaninchina.github.io/branch-mbti-5.0/" class="inline-block text-primary hover:text-primary/80 font-medium transition-colors">
+                立即前往 <i class="fa fa-arrow-right ml-1"></i>
+            </a>
+        </div>
+    </div>
+
+    <!-- 测试页面 (默认隐藏) -->
+    <div id="test-page" class="fixed inset-0 bg-light z-50 transform translate-x-full transition-transform duration-300 overflow-y-auto">
+        <div class="container mx-auto px-4 py-16">
+            <div class="max-w-2xl mx-auto">
+                <div class="flex justify-between items-center mb-10">
+                    <a href="#" id="back-to-home" class="flex items-center text-primary hover:text-primary/80 transition-colors">
+                        <i class="fa fa-arrow-left mr-2"></i> 返回首页
+                    </a>
+                    <div class="text-sm text-secondary">
+                        问题 <span id="current-question">1</span>/20
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-lg shadow-lg p-8 mb-8">
+                    <div class="mb-6">
+                        <div class="h-2 bg-gray-200 rounded-full overflow-hidden">
+                            <div id="progress-bar" class="h-full bg-primary rounded-full" style="width: 5%"></div>
+                        </div>
+                    </div>
+                    
+                    <h2 id="question-text" class="text-xl font-bold mb-8">
+                        在社交场合中，你更倾向于：
+                    </h2>
+                    
+                    <div class="space-y-4">
+                        <button class="answer-btn w-full text-left p-4 border border-gray-200 rounded-md hover:bg-primary/5 hover:border-primary transition-colors">
+                            与许多人交流，包括陌生人
+                        </button>
+                        <button class="answer-btn w-full text-left p-4 border border-gray-200 rounded-md hover:bg-primary/5 hover:border-primary transition-colors">
+                            只与熟悉的人交流
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="flex justify-between">
+                    <button id="prev-btn" class="px-6 py-2 border border-gray-300 rounded-md text-secondary hover:bg-gray-50 transition-colors" disabled>
+                        上一题
+                    </button>
+                    <button id="next-btn" class="px-6 py-2 bg-primary text-white rounded-md hover:bg-primary/90 transition-colors">
+                        下一题
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 题库数据 - 20道普通测试题
+        const questions = [
+            {
+                text: "在社交场合中，你更倾向于：",
+                options: [
+                    "与许多人交流，包括陌生人 (E)",
+                    "只与熟悉的人交流 (I)"
+                ]
+            },
+            {
+                text: "你做决定时更依赖：",
+                options: [
+                    "逻辑分析和客观事实 (T)",
+                    "个人价值观和他人感受 (F)"
+                ]
+            },
+            {
+                text: "你更关注：",
+                options: [
+                    "现实情况和具体细节 (S)",
+                    "未来可能性和抽象概念 (N)"
+                ]
+            },
+            {
+                text: "你更喜欢：",
+                options: [
+                    "有计划、有组织的生活 (J)",
+                    "灵活自由、即兴发挥 (P)"
+                ]
+            },
+            {
+                text: "当你有空闲时间时，你更可能：",
+                options: [
+                    "参加社交活动，与朋友聚会",
+                    "独自阅读、思考或进行个人爱好"
+                ]
+            },
+            {
+                text: "你通常如何处理任务？",
+                options: [
+                    "先完成任务再放松",
+                    "边做边调整，灵活安排"
+                ]
+            },
+            {
+                text: "在团队中，你更擅长：",
+                options: [
+                    "提出新想法和可能性",
+                    "将想法付诸实践并确保细节"
+                ]
+            },
+            {
+                text: "你对规则的态度是：",
+                options: [
+                    "认为规则很重要，应该遵守",
+                    "觉得规则有时可以灵活变通"
+                ]
+            },
+            {
+                text: "当你需要做决定时，你会：",
+                options: [
+                    "快速做出决定并坚持",
+                    "考虑多种可能性，可能会犹豫"
+                ]
+            },
+            {
+                text: "你更擅长记住：",
+                options: [
+                    "事实、数字和具体信息",
+                    "想法、概念和总体印象"
+                ]
+            },
+            {
+                text: "在压力下，你倾向于：",
+                options: [
+                    "保持冷静，专注于解决问题",
+                    "需要表达感受，寻求情感支持"
+                ]
+            },
+            {
+                text: "你更喜欢的学习方式是：",
+                options: [
+                    "通过实践和案例学习",
+                    "通过理论和概念学习"
+                ]
+            },
+            {
+                text: "你对新认识的人通常：",
+                options: [
+                    "很快就能轻松交谈",
+                    "需要时间才能真正敞开心扉"
+                ]
+            },
+            {
+                text: "你更注重：",
+                options: [
+                    "完成任务的结果",
+                    "完成任务的过程和体验"
+                ]
+            },
+            {
+                text: "当计划被打乱时，你会：",
+                options: [
+                    "感到不适，尽快恢复计划",
+                    "灵活调整，视其为新机会"
+                ]
+            },
+            {
+                text: "你更擅长：",
+                options: [
+                    "分析问题并找出原因",
+                    "理解他人需求并提供支持"
+                ]
+            },
+            {
+                text: "你通常如何准备旅行？",
+                options: [
+                    "详细规划行程和预订",
+                    "大致计划，留有余地即兴探索"
+                ]
+            },
+            {
+                text: "你对抽象艺术的看法是：",
+                options: [
+                    "难以理解，更喜欢写实作品",
+                    "欣赏其表达的创意和情感"
+                ]
+            },
+            {
+                text: "在团队讨论中，你倾向于：",
+                options: [
+                    "直接表达不同意见",
+                    "先倾听，再谨慎表达"
+                ]
+            },
+            {
+                text: "你对未来的态度是：",
+                options: [
+                    "制定明确目标并努力实现",
+                    "顺其自然，享受当下"
+                ]
+            }
+        ];
+
+        // DOM元素
+        const mobileMenu = document.getElementById('mobile-menu');
+        const closeMenuBtn = document.getElementById('close-menu');
+        const menuBtn = document.querySelector('.fa-bars').parentElement;
+        const normalTestBtn = document.getElementById('normal-test');
+        const proTestBtn = document.getElementById('pro-test');
+        const upgradeBtn = document.getElementById('upgrade-btn');
+        const codeModal = document.getElementById('code-modal');
+        const closeModalBtn = document.getElementById('close-modal');
+        const redeemBtn = document.getElementById('redeem-btn');
+        const codeInput = document.getElementById('code');
+        const redirectModal = document.getElementById('redirect-modal');
+        const countdownEl = document.getElementById('countdown');
+        const testPage = document.getElementById('test-page');
+        const backToHomeBtn = document.getElementById('back-to-home');
+        const questionText = document.getElementById('question-text');
+        const currentQuestionEl = document.getElementById('current-question');
+        const progressBar = document.getElementById('progress-bar');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const answerBtns = document.querySelectorAll('.answer-btn');
+
+        // 当前问题索引
+        let currentQuestionIndex = 0;
+        // 用户答案
+        const userAnswers = [];
+
+        // 移动端菜单控制
+        menuBtn.addEventListener('click', () => {
+            mobileMenu.classList.remove('translate-x-full');
+        });
+
+        closeMenuBtn.addEventListener('click', () => {
+            mobileMenu.classList.add('translate-x-full');
+        });
+
+        // 点击Sight Pro测试图标跳转至会员页面
+        proTestBtn.addEventListener('click', () => {
+            document.getElementById('pro').scrollIntoView({ behavior: 'smooth' });
+        });
+
+        // 打开兑换码弹窗
+        upgradeBtn.addEventListener('click', () => {
+            codeModal.classList.remove('opacity-0', 'pointer-events-none');
+            codeModal.querySelector('div').classList.remove('scale-95');
+            codeModal.querySelector('div').classList.add('scale-100');
+        });
+
+        // 关闭兑换码弹窗
+        closeModalBtn.addEventListener('click', closeCodeModal);
+
+        function closeCodeModal() {
+            codeModal.classList.add('opacity-0', 'pointer-events-none');
+            codeModal.querySelector('div').classList.remove('scale-100');
+            codeModal.querySelector('div').classList.add('scale-95');
+        }
+
+        // 点击弹窗外部关闭
+        codeModal.addEventListener('click', (e) => {
+            if (e.target === codeModal) {
+                closeCodeModal();
+            }
+        });
+
+        // 兑换码验证
+        redeemBtn.addEventListener('click', () => {
+            const code = codeInput.value.trim();
+            if (code === '6510') {
+                closeCodeModal();
+                showRedirectModal();
+            } else {
+                alert('兑换码不正确，请重新输入');
+            }
+        });
+
+        // 显示跳转提示弹窗并开始倒计时
+        function showRedirectModal() {
+            redirectModal.classList.remove('opacity-0', 'pointer-events-none');
+            let countdown = 5;
+            
+            const timer = setInterval(() => {
+                countdown--;
+                countdownEl.textContent = countdown;
+                
+                if (countdown <= 0) {
+                    clearInterval(timer);
+                    window.location.href = 'https://garyguaninchina.github.io/branch-mbti-5.0/';
+                }
+            }, 1000);
+        }
+
+        // 打开测试页面
+        normalTestBtn.addEventListener('click', () => {
+            testPage.classList.remove('translate-x-full');
+            loadQuestion(0);
+        });
+
+        // 返回首页
+        backToHomeBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            testPage.classList.add('translate-x-full');
+        });
+
+        // 加载问题
+        function loadQuestion(index) {
+            const question = questions[index];
+            questionText.textContent = question.text;
+            
+            // 更新答案按钮
+            const answerButtons = document.querySelectorAll('.answer-btn');
+            answerButtons.forEach((btn, i) => {
+                btn.textContent = question.options[i];
+                btn.classList.remove('bg-primary/10', 'border-primary');
+                
+                // 如果有保存的答案，高亮显示
+                if (userAnswers[index] === i) {
+                    btn.classList.add('bg-primary/10', 'border-primary');
+                }
+            });
+            
+            // 更新当前问题索引和进度条
+            currentQuestionEl.textContent = index + 1;
+            progressBar.style.width = `${((index + 1) / questions.length) * 100}%`;
+            
+            // 更新按钮状态
+            prevBtn.disabled = index === 0;
+            nextBtn.textContent = index === questions.length - 1 ? '提交' : '下一题';
+        }
+
+        // 答案选择
+        document.querySelectorAll('.answer-btn').forEach((btn, i) => {
+            btn.addEventListener('click', () => {
+                // 保存答案
+                userAnswers[currentQuestionIndex] = i;
+                
+                // 高亮选中的答案
+                document.querySelectorAll('.answer-btn').forEach(b => {
+                    b.classList.remove('bg-primary/10', 'border-primary');
+                });
+                btn.classList.add('bg-primary/10', 'border-primary');
+            });
+        });
+
+        // 上一题
+        prevBtn.addEventListener('click', () => {
+            if (currentQuestionIndex > 0) {
+                currentQuestionIndex--;
+                loadQuestion(currentQuestionIndex);
+            }
+        });
+
+        // 下一题/提交
+        nextBtn.addEventListener('click', () => {
+            // 检查是否已回答
+            if (userAnswers[currentQuestionIndex] === undefined) {
+                alert('请选择一个答案');
+                return;
+            }
+            
+            if (currentQuestionIndex < questions.length - 1) {
+                currentQuestionIndex++;
+                loadQuestion(currentQuestionIndex);
+            } else {
+                // 提交答案，计算结果
+                calculateResult();
+            }
+        });
+
+        // 计算测试结果
+        function calculateResult() {
+            // 统计四个维度的倾向
+            const counts = {
+                E: 0, I: 0,
+                S: 0, N: 0,
+                T: 0, F: 0,
+                J: 0, P: 0
+            };
+            
+            // 前4题直接对应四个维度
+            const firstFourAnswers = userAnswers.slice(0, 4);
+            if (firstFourAnswers[0] === 0) counts.E++; else counts.I++;
+            if (firstFourAnswers[1] === 0) counts.T++; else counts.F++;
+            if (firstFourAnswers[2] === 0) counts.S++; else counts.N++;
+            if (firstFourAnswers[3] === 0) counts.J++; else counts.P++;
+            
+            // 其他题目对应不同维度
+            const dimensionMap = [
+                0, // 第5题: E/I
+                3, // 第6题: J/P
+                2, // 第7题: S/N
+                3, // 第8题: J/P
+                3, // 第9题: J/P
+                2, // 第10题: S/N
+                1, // 第11题: T/F
+                2, // 第12题: S/N
+                0, // 第13题: E/I
+                1, // 第14题: T/F
+                3, // 第15题: J/P
+                1, // 第16题: T/F
+                3, // 第17题: J/P
+                2, // 第18题: S/N
+                0, // 第19题: E/I
+                3  // 第20题: J/P
+            ];
+            
+            // 处理第5题到第20题 (索引4到19)
+            for (let i = 4; i < userAnswers.length; i++) {
+                const dimIndex = dimensionMap[i - 4];
+                const dimensions = [
+                    ['E', 'I'], // 0
+                    ['T', 'F'], // 1
+                    ['S', 'N'], // 2
+                    ['J', 'P']  // 3
+                ];
+                
+                const chosen = userAnswers[i] === 0 ? dimensions[dimIndex][0] : dimensions[dimIndex][1];
+                counts[chosen]++;
+            }
+            
+            // 确定最终类型
+            const type = [
+                counts.E > counts.I ? 'E' : 'I',
+                counts.S > counts.N ? 'S' : 'N',
+                counts.T > counts.F ? 'T' : 'F',
+                counts.J > counts.P ? 'J' : 'P'
+            ].join('');
+            
+            // 显示结果 (实际应用中应该跳转到结果页面)
+            alert(`你的MBTI类型是: ${type}\n\n感谢完成测试！\n\n升级至Sight Pro可获得更详细的分析报告。`);
+            testPage.classList.add('translate-x-full');
+        }
+
+        // 平滑滚动
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                
+                if (this.getAttribute('href') === '#') return;
+                
+                document.querySelector(this.getAttribute('href')).scrollIntoView({
+                    behavior: 'smooth'
+                });
+                
+                // 关闭移动菜单
+                if (!mobileMenu.classList.contains('translate-x-full')) {
+                    mobileMenu.classList.add('translate-x-full');
+                }
+            });
+        });
+
+        // 页面加载动画
+        document.addEventListener('DOMContentLoaded', () => {
+            // 为元素添加渐入动画
+            const fadeElements = document.querySelectorAll('.fade-in');
+            fadeElements.forEach(el => {
+                el.style.opacity = '0';
+                setTimeout(() => {
+                    el.style.opacity = '1';
+                }, 100);
+            });
+        });
+    </script>
+</body>
+</html>
